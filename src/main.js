@@ -7,6 +7,7 @@ import base from './models/parts/base.glb'
 import pillar from './models/parts/pillar.glb'
 import platform from './models/parts/platform.glb'
 import stair from './models/parts/stair.glb'
+import slide from './models/parts/slides.glb'
 
 
 // Scene setup
@@ -43,6 +44,7 @@ const pdfExporter = new PdfExport(scene, renderer);
 let modelRef;
 let scaleData;
 let coordsData;
+let pillarsGroup;
 // createDeck()
 
 // Add this before the model loader
@@ -61,6 +63,8 @@ loader.load(
     '/src/models/Model_with_Stairs.glb', // Replace with your model path
     (gltf) => {
         const model = gltf.scene;
+
+        model.visible = false;
         // Center the model
         const box = new THREE.Box3().setFromObject(model);
         const center = box.getCenter(new THREE.Vector3());
@@ -170,20 +174,18 @@ loader.load(
                         }
                     };
                 }
-
-
             }
         });
 
         // createDeck(pillarCoords, baseCoords, platformCoords, stairsCoords, slideCoords);
         createDeck(coordsData);
-        console.log(`Total Bases: ${baseCount}`);
-        console.log(`Total Pillars: ${pillarCount}`);
-        console.log('Base Coordinates:', baseCoords);
-        console.log('Pillar Coordinates:', pillarCoords);
-        console.log('Platform Coordinates:', platformCoords);
-        console.log('Stairs Coordinates:', stairsCoords);
-        console.log('Slide Coordinates:', slideCoords);
+        // console.log(`Total Bases: ${baseCount}`);
+        // console.log(`Total Pillars: ${pillarCount}`);
+        // console.log('Base Coordinates:', baseCoords);
+        // console.log('Pillar Coordinates:', pillarCoords);
+        // console.log('Platform Coordinates:', platformCoords);
+        // console.log('Stairs Coordinates:', stairsCoords);
+        // console.log('Slide Coordinates:', slideCoords);
 
         // Store model reference
         modelRef = model;
@@ -273,6 +275,8 @@ function scaleModelParts() {
             stairsGroup = child;
             console.log('StairsGroup found:', child);
         }
+
+
     });
 
     // Set PlatformGroup position after getting pillar height
@@ -297,15 +301,28 @@ function createDeck(data) {
     const loader = new GLTFLoader();
     let baseModel, pillarModel, platformModel, stairsModel, slideModel;
 
+    // Create groups
+    pillarsGroup = new THREE.Group();
+    pillarsGroup.name = 'PillarsGroup';
+
+    // Add a new group for bases
+    const basesGroup = new THREE.Group();
+    basesGroup.name = 'BasesGroup';
+    scene.add(basesGroup); // Add to scene early so we can reference it
+
     // Load base model first
     loader.load(base, (gltf) => {
         baseModel = gltf.scene;
         baseModel.name = 'Base';
-        // Create bases at each coordinate using Object.values()
-        Object.values(baseCoords).forEach(coords => {
-            const baseCopy = baseModel.clone();
-            baseCopy.position.set(coords.worldPosition.x, coords.worldPosition.y, coords.worldPosition.z);
-            scene.add(baseCopy);
+
+        // Create bases at each coordinate and store reference to corresponding pillar position
+        Object.entries(data.bases).forEach(([key, coords]) => {
+            if (coords && typeof coords === 'object') {
+                const baseCopy = baseModel.clone();
+                baseCopy.position.set(coords.x || 0, coords.y || 0, coords.z || 0);
+                baseCopy.userData.originalPosition = { ...coords }; // Store original position
+                basesGroup.add(baseCopy);
+            }
         });
 
         // Load pillar model after bases
@@ -313,72 +330,124 @@ function createDeck(data) {
             pillarModel = gltf.scene;
             pillarModel.name = 'Pillar';
 
-            // Create pillars at each coordinate using Object.values()
-            Object.values(pillarCoords).forEach(coords => {
-                const pillarCopy = pillarModel.clone();
-
-                // Set position directly without trying to center geometry
-                pillarCopy.position.set(
-                    coords.worldPosition.x,
-                    coords.worldPosition.y,
-                    coords.worldPosition.z
-                );
-
-                scene.add(pillarCopy);
+            // Create pillars at each coordinate
+            Object.entries(data.pillars).forEach(([key, coords]) => {
+                if (coords && typeof coords === 'object') {
+                    const pillarCopy = pillarModel.clone();
+                    pillarCopy.position.set(coords.x || 0, coords.y || 0, coords.z || 0);
+                    pillarsGroup.add(pillarCopy); // Add to group instead of scene
+                }
             });
 
+            scene.add(pillarsGroup); // Add the entire group to the scene
+            scalePillars();
             // Load platform model after pillars
             loader.load(platform, (gltf) => {
                 platformModel = gltf.scene;
                 platformModel.name = 'Platform';
 
-                // Create platforms at each coordinate
-                Object.values(platformCoords).forEach(coords => {
-                    const platformCopy = platformModel.clone();
-                    // Set world position
-                    platformCopy.position.set(
-                        coords.worldPosition.x,
-                        coords.worldPosition.y,
-                        coords.worldPosition.z
-                    );
-                    // Set pivot point
-                    platformCopy.children.forEach(child => {
-                        child.position.set(
-                            coords.pivot.x,
-                            coords.pivot.y,
-                            coords.pivot.z
-                        );
-                    });
-                    scene.add(platformCopy);
-                });
+                // Create platform at specified coordinate
+                const platformCopy = platformModel.clone();
+                platformCopy.position.set(
+                    data.platform.x || 0,
+                    data.platform.y || -2.115,
+                    data.platform.z || -3.451
+                );
+                scene.add(platformCopy);
 
                 // Load stairs model last
                 loader.load(stair, (gltf) => {
                     stairsModel = gltf.scene;
                     stairsModel.name = 'Stairs';
 
-                    // Create stairs at each coordinate
-                    Object.values(stairsCoords).forEach(coords => {
-                        const stairsCopy = stairsModel.clone();
-                        // Set world position
-                        stairsCopy.position.set(
-                            coords.worldPosition.x,
-                            coords.worldPosition.y,
-                            coords.worldPosition.z
+                    // Create stairs at specified coordinate
+                    const stairsCopy = stairsModel.clone();
+                    console.log("Stairs Coordinates :: ", data.stair);
+                    stairsCopy.position.set(
+                        data.stair.x || -0.101,
+                        data.stair.y || 2.689,
+                        data.stair.z || 7.715
+                    );
+                    scene.add(stairsCopy);
+
+                    // Load and position slide model
+                    loader.load(slide, (gltf) => {
+                        slideModel = gltf.scene;
+                        slideModel.name = 'Slide';
+
+                        // Create slide at specified coordinate
+                        const slideCopy = slideModel.clone();
+                        slideCopy.position.set(
+                            data.sliders.x || 0,
+                            data.sliders.y || -2.115,
+                            data.sliders.z || 0
                         );
-                        // Set pivot point
-                        stairsCopy.children.forEach(child => {
-                            child.position.set(
-                                coords.pivot.x,
-                                coords.pivot.y,
-                                coords.pivot.z
-                            );
-                        });
-                        scene.add(stairsCopy);
+                        scene.add(slideCopy);
                     });
                 });
             });
         });
+    });
+}
+
+function scalePillars() {
+    if (!pillarsGroup || !scaleData) return;
+
+    const scaleOffset = 6; // Scaling multiplier for pillar height
+    const basesGroup = scene.getObjectByName('BasesGroup');
+    if (!basesGroup) return;
+
+    pillarsGroup.children.forEach((pillarGroup, index) => {
+        if (!pillarGroup.children[0]) return;
+
+        const pillarMeshContainer = pillarGroup.children[0];
+
+        // Get the original pillar position
+        const originalPillarPos = pillarGroup.position.clone();
+
+        // Get scale values from scaleData
+        const pillarScale = scaleData.Pillar;
+
+        // Scale the pillar using data from scaleData
+        pillarMeshContainer.traverse((child) => {
+            if (child.isMesh) {
+                child.scale.set(
+                    pillarScale.scaleX,
+                    pillarScale.scaleY, // Apply scaleOffset to height only
+                    pillarScale.scaleZ * scaleOffset
+                );
+            }
+        });
+
+        // Calculate pillar height after scaling
+        const bbox = new THREE.Box3().setFromObject(pillarMeshContainer);
+        const pillarHeight = bbox.max.y - bbox.min.y;
+
+        // Find and adjust corresponding base
+        if (basesGroup.children[index]) {
+            const base = basesGroup.children[index];
+            const baseScale = scaleData.Base;
+
+            // Scale the base
+            base.traverse((child) => {
+                if (child.isMesh) {
+                    child.scale.set(
+                        baseScale.scaleX,
+                        baseScale.scaleY,
+                        baseScale.scaleZ
+                    );
+                }
+            });
+
+            // Calculate base height after scaling
+            const baseBbox = new THREE.Box3().setFromObject(base);
+            const baseHeight = baseBbox.max.y - baseBbox.min.y;
+
+            // Position base below the pillar with an additional offset of 0.085
+            const basePosition = originalPillarPos.clone();
+            basePosition.y = originalPillarPos.y - (pillarHeight / 2) - (baseHeight / 2) - 14.8;
+            base.position.copy(basePosition);
+        }
     });
 }
 
