@@ -48,7 +48,7 @@ export default class PdfExport {
 
         directions.forEach((dir) => {
             // OrthographicCamera parameters: left, right, top, bottom, near, far
-            const camera = new OrthographicCamera(-20, 20, 20, -20, 0.1, 100);
+            const camera = new OrthographicCamera(-30, 30, 30, -30, 0.1, 100);
             camera.position.set(...dir.pos);
             camera.lookAt(...dir.lookAt);
             this.cameras.push(camera);

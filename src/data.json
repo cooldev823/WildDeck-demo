@@ -1,29 +1,29 @@
 {
     "data": {
         "Base": {
-            "scaleX": 0.1,
-            "scaleY": 0.1,
-            "scaleZ": 0.1
-        },
-        "Pillar": {
-            "scaleX": 0.1,
-            "scaleY": 0.1,
-            "scaleZ": 0.1
-        },
-        "Platform": {
-            "scaleX": 0.1,
-            "scaleY": 0.1,
+            "scaleX": 0.074,
+            "scaleY": 0.074,
             "scaleZ": 0.074
         },
+        "Pillar": {
+            "scaleX": 0.074,
+            "scaleY": 0.074,
+            "scaleZ": 0.074
+        },
+        "Platform": {
+            "scaleX": 2,
+            "scaleY": 1,
+            "scaleZ": 2
+        },
         "Slides": {
-            "scaleX": 0.1,
-            "scaleY": 0.1,
-            "scaleZ": 0.1
+            "scaleX": 0.074,
+            "scaleY": 0.074,
+            "scaleZ": 0.074
         },
         "Stairs": {
-            "scaleX": 0.1,
-            "scaleY": 0.1,
-            "scaleZ": 0.1
+            "scaleX": 0.074,
+            "scaleY": 0.074,
+            "scaleZ": 0.074
         }
     },
     "coords": {
